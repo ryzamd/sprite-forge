@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VanDao Sprite Forge</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>VanDao Sprite Forge</h1>
+  <div id="status" class="pill">…</div>
+  <select id="charSelect"></select>
+  <form id="newChar">
+    <input name="char_id" placeholder="id nhân vật (vd. default-male)" required pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,63}">
+    <input name="file" type="file" accept="image/png,image/webp" required>
+    <button>Tạo nhân vật</button>
+  </form>
+</header>
+
+<main id="main" hidden>
+  <section>
+    <div class="row">
+      <h2>1 · Turnaround 5 hướng</h2>
+      <button id="runTurn">Sinh turnaround</button>
+    </div>
+    <p class="hint">S là ảnh gốc, không qua AI. Bấm vào một ứng viên để duyệt. “Lật gương” nếu nhân vật quay ngược hướng.
+      Hướng NE và N phải thấy lưng, không thấy mặt.</p>
+    <div id="views" class="grid5"></div>
+  </section>
+
+  <section>
+    <div class="row">
+      <h2>2 · Chuyển động</h2>
+      <button id="runAll">Chạy tất cả action</button>
+    </div>
+    <p class="hint" id="actionsHint">Duyệt đủ 5 hướng ở bước 1 để mở bước này.</p>
+    <div class="scroll"><table id="clips"></table></div>
+  </section>
+
+  <section>
+    <div class="row">
+      <h2>3 · Đóng gói</h2>
+      <button id="runPack">Đóng gói spritesheet</button>
+      <a id="download" class="button" hidden>Tải .zip</a>
+    </div>
+    <div id="sheets"></div>
+  </section>
+</main>
+
+<aside>
+  <h3>Hàng đợi</h3>
+  <div id="jobs"></div>
+  <pre id="log"></pre>
+</aside>
+<script src="/static/app.js"></script>
+</body>
+</html>

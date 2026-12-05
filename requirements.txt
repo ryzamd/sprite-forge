@@ -1,0 +1,9 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+pyyaml>=6
+numpy>=1.26
+pillow>=10.4
+requests>=2.32
+huggingface_hub>=0.34
+pytest>=8

@@ -1,0 +1,128 @@
+# VanDao Sprite Forge - toàn bộ thông số pipeline nằm ở file này.
+# Sửa file này rồi khởi động lại app; không cần build lại Docker image.
+
+sprite:
+  cell: 192            # kích thước 1 ô trên spritesheet (px)
+  char_height: 150     # chiều cao nhân vật ở tư thế đứng (px), game render scale = 1
+  foot_y: 178          # hàng pixel đáy của gót chân trong ô; origin.y = (foot_y + 1) / cell = 0.932292
+  columns: 6           # số cột mỗi action
+  hit_column: 3        # cột gây sát thương cho action loại "peak"
+  palette_colors: 64   # số màu tối đa của palette nhân vật (ép màu chống nhấp nháy); 1/4 dành cho màu nhỏ như mắt
+  alpha_threshold: 128 # alpha < ngưỡng -> trong suốt, còn lại -> 255
+
+# 5 hàng xuất ra, theo đúng thứ tự hàng trên sheet. Ba hướng còn lại lật gương trong game.
+directions: [S, SE, E, NE, N]
+mirror_in_game: {SW: SE, W: E, NW: NE}
+
+# Không gian làm việc độ phân giải cao (turnaround + video). Chỉ thu nhỏ ở bước cuối.
+hd:
+  canvas: 640          # Wan 2.2 FLF2V chạy vuông 640x640 (bội số của 16)
+  char_height: 512     # chiều cao nhân vật trên canvas HD
+  foot_y: 600          # hàng pixel đáy gót chân trên canvas HD
+  background: "#00B140" # phông xanh, khác hẳn màu da/áo/tóc
+
+turnaround:
+  candidates: 3        # số ứng viên mỗi hướng để chọn trên web
+  steps: 4             # 4 bước với Lightning LoRA
+  cfg: 1.0
+  angle_lora_strength: 0.9
+  # Cú pháp LoRA Multiple-Angles: "<sks> [azimuth] [elevation] [distance]".
+  # Nếu nhân vật ra quay ngược hướng mong muốn, bấm "Lật gương" trên web
+  # hoặc đổi left <-> right tại đây.
+  angles:
+    SE: "front-left quarter view"
+    E: "left side view"
+    NE: "back-left quarter view"
+    N: "back view"
+  elevation: "elevated shot"   # khớp camera nhìn chéo từ trên của game top-down
+  distance: "wide shot"         # luôn thấy trọn người từ đầu tới chân
+
+video:
+  steps: 4             # 4 bước với LoRA lightx2v (2 bước high noise + 2 bước low noise)
+  cfg: 1.0
+  shift: 5.0
+  fps: 16
+  candidates: 1        # số clip mỗi action x hướng; bấm "Làm lại" để sinh thêm
+  auto_retry: 2        # tự sinh lại khi QA tự động trượt (seed mới)
+  negative: >-
+    camera movement, zoom, pan, camera shake, background change, turning around,
+    rotating body, changing direction, extra limbs, extra fingers, deformed hands,
+    blurry, motion blur, glow, light rays, aura, particles, text, watermark,
+    色调艳丽，过曝，静态，细节模糊不清，字幕，最差质量，低质量，JPEG压缩残留，丑陋的，
+    残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，
+    手指融合，杂乱的背景，三条腿
+  style: >-
+    2D anime game character sprite animation, full body always fully visible,
+    flat solid green background, static camera, character stays centered in place,
+    clean consistent outfit and colors, no visual effects
+  direction_hint:
+    S: "the character faces the camera"
+    SE: "the character faces diagonally toward the bottom right of the screen"
+    E: "the character faces right, side profile"
+    NE: "seen from behind at a diagonal, the character faces toward the top right, back of the head visible, face never visible"
+    N: "seen from directly behind, back facing the camera the whole time, face never visible"
+
+# Action -> file sprite. select:
+#   loop   = chu kỳ lặp (bỏ frame cuối vì trùng frame đầu, lấy đều 6 frame)
+#   peak   = đòn đánh / trúng đòn: tìm frame duỗi xa nhất, đặt vào cột hit_column
+#   linear = lấy đều, giữ frame cuối (death nằm sàn)
+# end_frame: same = khóa ảnh đầu-cuối giống nhau; none = để model tự kết thúc.
+actions:
+  idle:
+    file: idle.png
+    fps: 6              # gợi ý tốc độ phát trong game (ghi vào metadata.json)
+    frames: 25
+    select: loop
+    end_frame: same
+    prompt: "idle breathing stance, chest rises and falls gently, arms relaxed, feet planted, tiny sway"
+  walk:
+    file: walk.png
+    fps: 10              # gợi ý tốc độ phát trong game (ghi vào metadata.json)
+    frames: 25
+    select: loop
+    end_frame: same
+    prompt: "walking in place with a steady gait, legs alternate steps, arms swing naturally, upper body upright"
+  run:
+    file: run.png
+    fps: 12              # gợi ý tốc độ phát trong game (ghi vào metadata.json)
+    frames: 25
+    select: loop
+    end_frame: same
+    prompt: "running in place, fast stride, knees lift, arms pump strongly, body leans slightly forward"
+  attack_punch:
+    file: attack_punch.png
+    fps: 12              # gợi ý tốc độ phát trong game (ghi vào metadata.json)
+    frames: 25
+    select: peak
+    qa_reach: true       # QA: tại cột hit tay/chân phải vươn ra khỏi dáng đứng
+    end_frame: same
+    prompt: "martial arts straight punch, rear foot pushes, hips rotate, punching arm extends fully forward in the facing direction then snaps back to guard, other fist stays at the ribs, spine upright, both feet stay on the ground"
+  attack_kick:
+    file: attack_kick.png
+    fps: 12              # gợi ý tốc độ phát trong game (ghi vào metadata.json)
+    frames: 25
+    select: peak
+    qa_reach: true       # QA: tại cột hit tay/chân phải vươn ra khỏi dáng đứng
+    end_frame: same
+    prompt: "martial arts front kick, support leg straight, kicking leg chambers then extends fully forward in the facing direction at waist height, arms guard the body, then the leg returns to stance"
+  hit:
+    file: hit.png
+    fps: 10              # gợi ý tốc độ phát trong game (ghi vào metadata.json)
+    frames: 17
+    select: peak
+    end_frame: same
+    prompt: "gets hit in the chest, upper body jolts backward, head snaps back slightly, then recovers to stance, feet stay planted"
+  death:
+    file: death.png
+    fps: 8              # gợi ý tốc độ phát trong game (ghi vào metadata.json)
+    frames: 33
+    select: linear
+    end_frame: none
+    prompt: "staggers, knees buckle, collapses and falls to the ground, ends lying still on the ground"
+
+qa:
+  rear_face_margin_min: 0.0      # N/NE: vùng đầu phải giống ảnh lưng hơn ảnh mặt
+  peak_min_reach_px: 6           # đòn đánh phải vươn thêm tối thiểu so với tư thế đứng (px, ở cỡ sprite)
+  foot_tolerance_px: 4           # đòn đánh / trúng đòn: chân không được rời baseline quá ngưỡng
+  min_height_ratio_at_hit: 0.85  # tại cột hit, chiều cao >= 85% chiều cao đứng (chống cúi gập)
+  max_palette_error: 40.0        # sai lệch màu trung bình trước khi ép palette (lệch nhiều = đổi trang phục)

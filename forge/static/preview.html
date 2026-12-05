@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Sprite preview</title>
+<style>
+  body { background:#1b1d22; color:#ddd; font:14px system-ui, sans-serif; margin:16px; }
+  .row { display:flex; gap:12px; align-items:flex-end; margin:6px 0 18px; flex-wrap:wrap; }
+  figure { margin:0; text-align:center; }
+  canvas { image-rendering:pixelated; background:repeating-conic-gradient(#2a2d33 0 25%, #22252a 0 50%) 0 0/16px 16px; }
+  figcaption { font-size:12px; color:#999; }
+  .ground { position:relative; }
+  .ground::after { content:""; position:absolute; left:0; right:0; height:1px; background:#d29922; opacity:.6; }
+</style>
+</head>
+<body>
+<h2 id="title"></h2>
+<p>Đường kẻ vàng = origin.y (điểm chân chạm đất). Hàng SW/W/NW được lật từ SE/E/NE giống trong game.</p>
+<div id="out"></div>
+<script>
+const META = /*META*/null;
+const order = ["S", "SE", "E", "NE", "N", "NW", "W", "SW"];
+document.getElementById("title").textContent = META.character;
+const cell = META.cell.width, items = [];
+for (const [name, a] of Object.entries(META.actions)) {
+  const h = document.createElement("h3"); h.textContent = `${name} · ${a.fps} fps`; out.append(h);
+  const row = document.createElement("div"); row.className = "row"; out.append(row);
+  const img = new Image(); img.src = a.file;
+  for (const dir of order) {
+    const direct = META.rows.find((r) => r.direction === dir);
+    const mirror = META.mirror[dir];
+    const fig = document.createElement("figure");
+    const wrap = document.createElement("div"); wrap.className = "ground";
+    const c = document.createElement("canvas"); c.width = c.height = cell;
+    wrap.append(c); fig.append(wrap);
+    const cap = document.createElement("figcaption"); cap.textContent = dir + (mirror ? " (lật)" : ""); fig.append(cap);
+    row.append(fig);
+    items.push({ c, img, row: direct ? direct.row : mirror.row, flip: !direct, a, t: 0 });
+  }
+}
+document.head.append(Object.assign(document.createElement("style"),
+  { textContent: `.ground::after{top:${META.origin.y * cell}px}` }));
+function frame(now) {
+  for (const it of items) {
+    if (!it.img.complete) continue;
+    const col = Math.floor(now / (1000 / it.a.fps)) % it.a.columns;
+    const ctx = it.c.getContext("2d");
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cell, cell);
+    if (it.flip) ctx.setTransform(-1, 0, 0, 1, cell, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(it.img, col * cell, it.row * cell, cell, cell, 0, 0, cell, cell);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
